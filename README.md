@@ -1,9 +1,9 @@
-# RAGE-4K
+# Bitcinema
 
 把你的网盘变成一个能直接播 4K 的播放器。资源不在这里——这里只有播放和整理。
 
 场景：你在自己网盘里存了一部电影，想用自己的播放器（IINA / mpv）看，但不想每次手动复制直链。
-RAGE-4K 把「登录 → 找到文件 → 交给播放器」变成几条命令。
+Bitcinema 把「登录 → 找到文件 → 交给播放器」变成几条命令。
 
 **数据不出你的电脑**：登录凭证交给系统的密码保管箱，播放清单是本地一个文件，后台服务只对本机开放。
 
@@ -41,8 +41,8 @@ RAGE-4K 把「登录 → 找到文件 → 交给播放器」变成几条命令�
 ### 1. 拿到代码
 
 ```bash
-git clone https://github.com/JasonThe9Y/rage-4k
-cd rage-4k
+git clone https://github.com/JasonThe9Y/Bitcinema
+cd Bitcinema
 ```
 
 `git` 是代码下载工具。不想装，也可以用 GitHub 网页上的「Download ZIP」，解压后进入那个文件夹。
@@ -68,7 +68,7 @@ node scripts/fetch-openlist.mjs
 先在浏览器里登录夸克网盘，再取出 cookie [待补充：分步截图，Chrome 与 Edge 各一张。纯文字对这步不够]。
 
 ```bash
-node bin/rage4k.mjs login
+node bin/bitcinema.mjs login
 ```
 
 粘贴后回车。
@@ -85,21 +85,21 @@ Windows 运行 `cmdkey /list | findstr rage4k`。看到条目就是存好了。
 ### 4. 看看你网盘里有什么
 
 ```bash
-node bin/rage4k.mjs ls /quark
+node bin/bitcinema.mjs ls /quark
 ```
 
 **成功标志**：打印出文件名和大小。
 
 **卡住了**：提示「网盘登录凭证无效或已过期」→ 回第 3 步重做；提示「空目录」→ 你的网盘根目录确实没东西，或 cookie 对应的账号不对。
 
-想看导入的待办清单，用 `node bin/rage4k.mjs list`。
+想看导入的待办清单，用 `node bin/bitcinema.mjs list`。
 
 ### 5. 导入你搜到的分享链接
 
 把链接粘进一个文本文件，比如 `links.txt`，一行一条：
 
 ```bash
-node bin/rage4k.mjs import links.txt
+node bin/bitcinema.mjs import links.txt
 ```
 
 **成功标志**：先打印解析出的链接，再打印「入库 N 条」。
@@ -111,8 +111,8 @@ node bin/rage4k.mjs import links.txt
 ### 6. 建库 → 海报墙
 
 ```bash
-node bin/rage4k.mjs library   # 扫网盘：解析片名 + 豆瓣评分/简介/海报
-node bin/rage4k.mjs wall      # 打开 http://127.0.0.1:8124/
+node bin/bitcinema.mjs library   # 扫网盘：解析片名 + 豆瓣评分/简介/海报
+node bin/bitcinema.mjs wall      # 打开 http://127.0.0.1:8124/
 ```
 
 `library` 会把 `/quark` 下 ≥300MB 的视频扫一遍，从文件名取片名和年份，去豆瓣补评分、简介和海报，
@@ -128,7 +128,7 @@ node bin/rage4k.mjs wall      # 打开 http://127.0.0.1:8124/
 ### 7. 播放
 
 ```bash
-node bin/rage4k.mjs play /quark/movies/x.mkv
+node bin/bitcinema.mjs play /quark/movies/x.mkv
 ```
 
 `/quark` 是网盘挂进来的固定位置，后面的路径换成第 4 步 `ls` 里看到的真实文件名。
@@ -140,7 +140,7 @@ node bin/rage4k.mjs play /quark/movies/x.mkv
 ### 用完清理
 
 ```bash
-node bin/rage4k.mjs purge
+node bin/bitcinema.mjs purge
 ```
 
 删掉凭证、导入清单和 OpenList 的数据目录。
@@ -164,8 +164,8 @@ node bin/rage4k.mjs purge
 ## 目录与模块
 
 ```
-rage-4k/
-├── bin/rage4k.mjs              # 可跑入口（login|import|list|ls|play|purge）
+Bitcinema/
+├── bin/bitcinema.mjs              # 可跑入口（login|import|list|ls|play|purge）
 ├── app/
 │   ├── auth/                   # 凭据：Keychain / DPAPI，唯一持久化点
 │   ├── openlist/               # sidecar 生命周期 + 回环 RPC

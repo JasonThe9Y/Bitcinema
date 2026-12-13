@@ -110,7 +110,7 @@ const commands = {
   },
 };
 
-const usage = () => console.log(`用法: rage4k <${Object.keys(commands).join('|')}> [file|path]`);
+const usage = () => console.log(`用法: bitcinema <${Object.keys(commands).join('|')}> [file|path]`);
 
 // 面向普通用户：只输出一句能照做的中文，不打堆栈
 try {
