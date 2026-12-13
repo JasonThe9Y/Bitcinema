@@ -49,7 +49,7 @@ cd rage-4k
 
 **成功标志**：`ls`（Windows 用 `dir`）能看到 `README.md`。
 
-**注意**：仓库目前是 private，只有作者能 clone。要给别人用，得先公开 [待补充：是否公开]。
+**注意**：仓库已公开，任何人可以直接 clone 或下 ZIP。
 
 ### 2. 下载 OpenList（约 55MB，慢网要几分钟）
 
