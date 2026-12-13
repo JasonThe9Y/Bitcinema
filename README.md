@@ -1,30 +1,89 @@
 # Bitcinema
 
-把你的网盘变成一个能直接播 4K 的播放器。资源不在这里——这里只有播放和整理。
+**基于 OpenList 的网盘聚合 4K 影院。** 建立你自己的资源库：网盘里已经存好的片子、你收集到的分享链接，
+都进同一面海报墙。点一下就用你自己的播放器直连播放 4K 原盘——不下载、不占硬盘、不用跳去别的页面转存。
 
-场景：你在自己网盘里存了一部电影，想用自己的播放器（IINA / mpv）看，但不想每次手动复制直链。
-Bitcinema 把「登录 → 找到文件 → 交给播放器」变成几条命令。
+![海报墙](docs/images/01-poster-wall.jpg)
 
-**数据不出你的电脑**：登录凭证交给系统的密码保管箱，播放清单是本地一个文件，后台服务只对本机开放。
+## 以前 vs 现在
 
-> 会用到四个词，先解释一句：
-> - **cookie**：你登录网站后浏览器保存的一小段身份凭证。有它就能代表你访问网盘。
-> - **OpenList**：把网盘变成文件列表的程序。这里只在你本机运行。
-> - **播放器**：macOS 用你装的 IINA，Windows 用 mpv。仓库不改它们任何设置，参数你自己调。
-> - **终端**：macOS 的「终端」App，或 Windows 的 PowerShell。输入命令的地方。
+| | 流程 |
+|---|---|
+| **以前** | 资源散在各个分享帖 → 手动转存到网盘 → 打开聚合器 → 在文件夹里翻文件名 → 复制直链 → 贴进播放器 |
+| **现在** | 把链接丢给 Bitcinema（或丢给你的 agent 让它配置）→ 自动认片名、配封面/评分/简介 → 海报墙点一下就播 |
 
-## 它能做什么，不能做什么
+差别就在中间那几步：**不用记文件名，不用复制直链，不用一个盘一个盘地翻。**
 
-✅ 列出你自己网盘里的文件，用你自己的播放器打开
-✅ 把你搜到的分享链接存成一份本地待办清单
-❌ **不能直接播放分享链接**。要播，得你先在网盘里把它「转存」到自己账号下
+## 你的库长什么样
+
+![影片详情](docs/images/02-movie-detail.jpg)
+
+- **海报墙**：封面、豆瓣评分、年份、简介都在，一眼挑片。元数据源可换（豆瓣 / TMDB / 自己定制）
+- **一键直连 4K 原盘**：播放器直接读网盘的字节流，边下边播，本地不留副本——原理和 OpenList 一致
+- **自己收集的链接也能进库**：导入后先标成「未转存」，点一下就转存到你的网盘，转完即可播放
+- **库是你自己的**：你存了几部、导了几条，墙上就是几部，不多不少
+
+![导入分享链接](docs/images/03-import-links.jpg)
+
+*「导入链接」：把夸克分享链接一行一条粘进来，导完自动出现在墙上（未转存的会带标记）。*
+
+![切换网盘账号](docs/images/04-switch-account.jpg)
+
+*右上角可以换网盘账号，挂载点 `/夸克` 不变，WebDAV 自动刷新。*
+
+## 对网速有要求
+
+4K 原盘码率常在 60–100 Mbps，**建议 100 Mbps 以上**，千兆更稳。网速不够时播放器会频繁缓冲，
+这时要么换 1080p 的版本，要么等宽带升级——这不是软件能绕过去的。
+
+## 前提：你得有链接，也得有网盘
+
+- 推荐**夸克网盘**：转存快、直链稳、OpenList 驱动成熟
+- 别人分享的网盘（哪怕是 80T）**你挂不上**——OpenList 只认你自己账号里的文件。
+  所以唯一合法的路径是：找到分享链接 → 转存到自己账号 → 从「我的网盘」播
+- 链接越多，你的库越大；Bitcinema 不生产资源，也不替你去哪找资源
+
+## 现在到哪一步
+
+| 能力 | 状态 |
+|---|---|
+| 列自己网盘的文件、用自己的播放器播 | ✅ 已实现 |
+| 文件名 → 豆瓣匹配 → 海报墙（`library` + `wall`） | ✅ 已实现 |
+| 点海报直连 4K 原盘播放 | ✅ 已实现 |
+| 分享链接导入成清单 | ✅ 已实现 |
+| 未转存条目显示在墙上 + 一键转存 | 🚧 开发中（截图来自作者本机的完整版） |
+| 收藏 / 标记已看 / 评分、CloudSaver 搜索 | 🚧 开发中 |
+
 ❌ 不内置、不提供、不分发任何影视资源
+❌ 不破解会员、不绕过网盘限速、不代填提取码
 
-如果你想要的是「点一下就播别人分享的电影」，这个工具帮不上你。
+---
 
-## 快速开始（约 15 分钟）
+## 安装：把这段发给你的 AI agent
 
-目前只有命令行用法，还没有图形安装包 [待补充：安装包]。已装好 Node 和播放器的人 5 分钟能完成。
+> 现在大多数人都是让 agent 装东西。把下面整段复制给你的 agent（Claude Code / Cursor / ChatGPT Agent / Codex 都行），
+> 它会自己跑完，中间只需要你贴一次 cookie。
+
+````text
+你是我的安装助手，帮我在本机装好 Bitcinema（基于 OpenList 的本地网盘影院）。严格按顺序做，每步都验证：
+
+1. 检查环境：Node.js ≥ 20（node -v）、播放器（macOS 要有 IINA，Windows 要有 mpv）。
+   缺哪个就装：macOS 可用 brew install --cask iina / brew install node；Windows 用 winget install OpenJS.NodeJS mpv。
+2. clone 代码：git clone https://github.com/JasonThe9Y/Bitcinema ~/Bitcinema（已存在就 git pull）。
+3. 下载 OpenList 二进制：cd ~/Bitcinema && node scripts/fetch-openlist.mjs
+   成功标志：最后一行打印 openlist → .../vendor/openlist，且该文件可执行。
+4. 交出登录凭证：node bin/bitcinema.mjs login —— 这一步停下来等我贴自己的夸克 cookie。
+   不要替我编造 cookie，不要把它写进任何文件、日志或聊天回复里。
+5. 验证网盘：node bin/bitcinema.mjs ls /quark，能列出我的文件名和大小才算过。
+6. 建库 + 起海报墙：node bin/bitcinema.mjs library，然后 node bin/bitcinema.mjs wall，
+   成功后把 http://127.0.0.1:8124/ 给我打开。
+7. 任何一步报错，先读仓库 README 里对应的「卡住了」；解决不了就停下来，把完整报错贴给我，
+   不要自己猜着改代码，也不要删我已有的目录或网盘文件。
+````
+
+装完长这样：`http://127.0.0.1:8124/` 是一面海报墙，点海报直接弹你的播放器。
+
+## 手动安装（约 15 分钟）
 
 每一步都写了「成功长什么样」和「卡住了怎么办」。报错都以 `✖` 开头，跟着那句中文处理即可。
 
@@ -36,8 +95,6 @@ Bitcinema 把「登录 → 找到文件 → 交给播放器」变成几条命令
 | 播放器 | macOS：装了 IINA（应用文件夹里有）<br>Windows：`mpv --version` 能看到版本号 | macOS：[iina.io](https://iina.io) 下载<br>Windows：`winget install mpv` |
 | OpenList | 不用管，第 2 步自动下 | — |
 
-`brew` 是 macOS 的软件安装工具，`winget` 是 Windows 的。命令提示找不到，说明它本身没装 [待补充：brew / winget 安装链接]。
-
 ### 1. 拿到代码
 
 ```bash
@@ -45,11 +102,8 @@ git clone https://github.com/JasonThe9Y/Bitcinema
 cd Bitcinema
 ```
 
-`git` 是代码下载工具。不想装，也可以用 GitHub 网页上的「Download ZIP」，解压后进入那个文件夹。
-
+不想装 `git`，也可以用 GitHub 网页上的「Download ZIP」，解压后进入那个文件夹。
 **成功标志**：`ls`（Windows 用 `dir`）能看到 `README.md`。
-
-**注意**：仓库已公开，任何人可以直接 clone 或下 ZIP。
 
 ### 2. 下载 OpenList（约 55MB，慢网要几分钟）
 
@@ -57,29 +111,20 @@ cd Bitcinema
 node scripts/fetch-openlist.mjs
 ```
 
-会打印下载进度百分比。
-
 **成功标志**：最后一行 `openlist → /.../vendor/openlist`。
-
 **卡住了**：若打印「未找到匹配资源」和一串文件名，把那段贴进 issue——脚本没认出你的系统版本。
 
 ### 3. 交出登录凭证（最容易卡的一步）
 
-先在浏览器里登录夸克网盘，再取出 cookie [待补充：分步截图，Chrome 与 Edge 各一张。纯文字对这步不够]。
+先在浏览器里登录夸克网盘，用开发者工具（F12 → Network → 任意请求 → Request Headers）复制整条 `Cookie`。
 
 ```bash
 node bin/bitcinema.mjs login
 ```
 
-粘贴后回车。
-
-**成功标志**：打印「已写入系统凭据管理器」。
+粘贴后回车。**成功标志**：打印「已写入系统凭据管理器」。
 
 同一条命令还会随机生成 OpenList 的管理密码并存进同一个保管箱，你不需要记住它。
-
-**验证**：macOS 运行 `security find-generic-password -s rage4k -a "$USER:rage4k.quark.cookie"`；
-Windows 运行 `cmdkey /list | findstr rage4k`。看到条目就是存好了。
-
 **绝对不要**把这个 cookie 贴到聊天、截图或 issue 里。它等于你的账号密码。
 
 ### 4. 看看你网盘里有什么
@@ -89,12 +134,9 @@ node bin/bitcinema.mjs ls /quark
 ```
 
 **成功标志**：打印出文件名和大小。
+**卡住了**：提示「网盘登录凭证无效或已过期」→ 回第 3 步重做；提示「空目录」→ cookie 对应的账号里确实没东西。
 
-**卡住了**：提示「网盘登录凭证无效或已过期」→ 回第 3 步重做；提示「空目录」→ 你的网盘根目录确实没东西，或 cookie 对应的账号不对。
-
-想看导入的待办清单，用 `node bin/bitcinema.mjs list`。
-
-### 5. 导入你搜到的分享链接
+### 5. 导入你搜到的分享链接（可选）
 
 把链接粘进一个文本文件，比如 `links.txt`，一行一条：
 
@@ -102,9 +144,7 @@ node bin/bitcinema.mjs ls /quark
 node bin/bitcinema.mjs import links.txt
 ```
 
-**成功标志**：先打印解析出的链接，再打印「入库 N 条」。
-
-**卡住了**：提示「找不到文件」就检查文件名；解析出的条数比预期少，通常是格式不对——只认 `pan.quark.cn/s/` 开头的链接。
+**成功标志**：先打印解析出的链接，再打印「入库 N 条」。只认 `pan.quark.cn/s/` 开头的链接。
 
 ⚠️ 导入只是记账。要播放，请先在夸克网盘里把这些文件转存到自己账号下。
 
@@ -120,9 +160,8 @@ node bin/bitcinema.mjs wall      # 打开 http://127.0.0.1:8124/
 
 `wall` 起一个只绑本机的网页，点海报就交给你自己装的播放器（macOS 默认 IINA，Windows 默认 mpv）。
 
-**成功标志**：浏览器打开是海报墙，每张海报右下角有豆瓣评分，点一下弹出你的播放器。
-
-**卡住了**：墙上空 → 先跑 `library`；有片子没海报 → 大概率豆瓣限流，过一阵点右上「刷新元数据」；
+**成功标志**：浏览器打开是海报墙，每张海报上有评分，点一下弹出你的播放器。
+**卡住了**：墙上空 → 先跑 `library`；有片子没海报 → 大概率豆瓣限流，过一阵再跑一次；
 `library` 报「require login」→ 回第 3 步重新贴 cookie。
 
 ### 7. 播放
@@ -133,17 +172,13 @@ node bin/bitcinema.mjs play /quark/movies/x.mkv
 
 `/quark` 是网盘挂进来的固定位置，后面的路径换成第 4 步 `ls` 里看到的真实文件名。
 
-**成功标志**：播放器窗口弹出并开始播放。
-
-**卡住了**：提示「未找到播放器」→ 回第 0 步装 IINA（macOS）或 mpv（Windows）；提示「还没有保存登录凭证」→ 回第 3 步。
-
 ### 用完清理
 
 ```bash
 node bin/bitcinema.mjs purge
 ```
 
-删掉凭证、导入清单和 OpenList 的数据目录。
+删掉凭证、导入清单、库与海报、OpenList 的数据目录。
 
 ---
 
@@ -152,7 +187,7 @@ node bin/bitcinema.mjs purge
 ## 已知边界（先看这里再提 issue）
 
 1. **导入的分享链接不能直接当播放地址**。合法路径是：用户自己转存 → 从「我的网盘」播（`ls /quark` 看到的才是能播的）。
-   导入清单是待办，不是绕过分享限制的通道。自动转存未实现——那正是平台风控与条款的红线。
+   导入清单是待办，不是绕过分享限制的通道。
 2. **OpenList 会持有 cookie 的第二份副本**（它写在自己的 data 目录里）。`purge` 连目录一起删；
    要做到"cookie 只在钥匙串"，得改 OpenList 的配置注入方式，本骨架没做。
 3. `vault.macos` 用 `security -w` 传值，明文在 argv 里存在毫秒级；彻底消除需 SecItem 原生绑定。
@@ -160,12 +195,14 @@ node bin/bitcinema.mjs purge
 5. 仓库零运行时依赖，只需 Node ≥ 20。测试用 `npm test`（`node:test`）。
 6. **元数据来自豆瓣的公开接口，没有官方 API**：限流或改版时海报/评分会缺，`library` 可重跑补齐；
    片名解析错（生僻命名、合集、特典）只能靠改名或后续手写覆盖表，本骨架没有覆盖表。
+7. **OpenList 是 AGPL-3.0**。仓库不含它的二进制（`vendor/` 被忽略，用户自己下载），因此不构成再分发；
+   将来若把 openlist 打进安装包分发，整个程序的许可需与 AGPL 兼容。
 
 ## 目录与模块
 
 ```
 Bitcinema/
-├── bin/bitcinema.mjs              # 可跑入口（login|import|list|ls|play|purge）
+├── bin/bitcinema.mjs           # 可跑入口（login|import|list|ls|play|library|wall|purge）
 ├── app/
 │   ├── auth/                   # 凭据：Keychain / DPAPI，唯一持久化点
 │   ├── openlist/               # sidecar 生命周期 + 回环 RPC
@@ -173,6 +210,7 @@ Bitcinema/
 │   ├── library/                # 文件名解析 + 豆瓣元数据 + 建库
 │   ├── ui/                     # 海报墙（回环网页）
 │   └── player/                 # 适配层：iina（macOS 默认）、mpv
+├── docs/images/                # README 截图
 ├── scripts/fetch-openlist.mjs  # 构建期下载官方 release 到 vendor/（不入库）
 └── test/                       # node:test
 ```
@@ -185,9 +223,9 @@ Bitcinema/
 | `import/parse` | 文本 → 链接候选 | 纯函数、无网络；提取码只在本行找 |
 | `import/store` | 本地清单 | 不参与云同步；`purge` 全删 |
 | `library/parse` | 文件名 → 片名/年份/季集 | 纯函数、无网络；续集不误配 |
-| `library/index` | 建库 | 只读本机 OpenList；失败不落缓存 |
+| `library/index` | 建库 | 只读本机 OpenList |
 | `library/douban` | 评分/简介/海报 | 只读公开接口；海报带 Referer |
-| `ui/wall` | 海报墙 | 只绑 127.0.0.1；点海报走 IPC 播放 |
+| `ui/wall` | 海报墙 | 只绑 127.0.0.1；点海报走播放器适配层 |
 | `player/adapter` | 播放器抽象 | 加播放器 = 加一个文件 + 注册一行 |
 
 ## 播放器适配
