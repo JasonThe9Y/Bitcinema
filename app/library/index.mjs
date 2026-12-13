@@ -2,7 +2,7 @@
 // 只读 OpenList 的目录列表，不碰分享页，也不需要额外账号。
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseName, isVideo } from './parse.mjs';
+import { parseName, isVideo, sameTitle } from './parse.mjs';
 import * as douban from './douban.mjs';
 
 const MIN_SIZE = 300 * 1024 * 1024;   // 小于 300MB 多半是预告片/样片，不进墙
@@ -20,7 +20,7 @@ async function walk(list, dir, depth, out) {
     const use = fromFile.title.length >= 2 && fromFile.year ? fromFile
       : fromDir.title.length >= 2 ? { ...fromDir, season: fromFile.season ?? fromDir.season, episode: fromFile.episode ?? fromDir.episode }
         : fromFile;
-    out.push({ path: p, title: use.title, year: use.year, season: use.season, episode: use.episode, size: r.size || 0 });
+    out.push({ kind: 'disk', key: p, path: p, title: use.title, year: use.year, season: use.season, episode: use.episode, size: r.size || 0 });
   }
 }
 
@@ -46,7 +46,7 @@ async function meta(item, cache, postersDir) {
   return m;
 }
 
-export async function buildIndex({ list, dataDir, root = '/quark', log = () => {} }) {
+export async function buildIndex({ list, dataDir, root = '/quark', imports = [], log = () => {} }) {
   fs.mkdirSync(path.join(dataDir, 'posters'), { recursive: true });
   const cacheFile = path.join(dataDir, 'meta_cache.json');
   const cache = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) : {};
@@ -61,7 +61,6 @@ export async function buildIndex({ list, dataDir, root = '/quark', log = () => {
     Object.assign(it, await meta(it, cache, postersDir) || {});
     if (i % 20 === 0) { fs.writeFileSync(cacheFile, JSON.stringify(cache)); log(`${i}/${rows.length}`); }
   }
-  fs.writeFileSync(cacheFile, JSON.stringify(cache));
 
   // 同一部剧的多集只留一条，避免墙上刷屏
   const seen = new Set();
@@ -70,10 +69,42 @@ export async function buildIndex({ list, dataDir, root = '/quark', log = () => {
     if (seen.has(k)) return false;
     seen.add(k); return true;
   });
-  const lib = { built: new Date().toISOString().slice(0, 16).replace('T', ' '), count: items.length, items };
+
+  // 导入的分享链接也进墙：网盘里已经有同名片子 → 视为已转存，不再重复出卡片
+  const diskTitles = items.map(i => i.title).filter(Boolean);
+  const pendingRows = sharePending({ diskTitles, imports });
+  for (const row of pendingRows) {
+    const m = await meta({ title: row.title, year: row.year }, cache, postersDir);
+    items.push({
+      ...row,
+      title: m?.title || row.title, year: m?.year || row.year || null,
+      id: m?.id, rating: m?.rating ?? null, intro: m?.intro || '', poster: m?.poster,
+    });
+  }
+  if (imports.length) log(`未转存 ${pendingRows.length} 条（共导入 ${imports.length} 条）`);
+
+  fs.writeFileSync(cacheFile, JSON.stringify(cache));
+  const lib = { built: new Date().toISOString().slice(0, 16).replace('T', ' '), count: items.length, pending: pendingRows.length, items };
   fs.writeFileSync(path.join(dataDir, 'library.json'), JSON.stringify(lib));
   log(`写入 ${path.join(dataDir, 'library.json')}：${items.length} 条`);
   return lib;
+}
+
+// 纯函数：哪些导入项还没进网盘。已转存（打过时间戳，或网盘里有同名片子）的不再出卡片。
+export function sharePending({ diskTitles = [], imports = [] }) {
+  const out = [];
+  for (const imp of imports) {
+    const label = imp.label || imp.id;
+    if (!label || imp.savedAt) continue;
+    if (diskTitles.some(t => sameTitle(t, label))) continue;
+    // 导入行的文字往往带年份/画质，先用同一套解析器洗一遍再拿去搜豆瓣
+    const p = parseName(label);
+    out.push({
+      kind: 'share', key: 'share:' + imp.id, url: imp.url, pwd: imp.pwd || null,
+      title: p.title || label, year: p.year, saved: false,
+    });
+  }
+  return out;
 }
 
 export const readIndex = dataDir => {

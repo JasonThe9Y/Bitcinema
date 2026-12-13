@@ -13,6 +13,7 @@ import { client } from '../app/openlist/rpc.mjs';
 import * as player from '../app/player/adapter.mjs';
 import { buildIndex } from '../app/library/index.mjs';
 import { createWall } from '../app/ui/wall.mjs';
+import { createQuark } from '../app/share/quark.mjs';
 
 const DATA = process.env.RAGE4K_DATA
   || (process.platform === 'win32'
@@ -80,20 +81,29 @@ const commands = {
     await withOpenList(c => playPath(c, arg));
     console.log('已交给播放器，窗口应该开了。');
   },
-  // 扫网盘建库：解析片名 + 豆瓣评分/简介/海报
+  // 扫网盘建库：解析片名 + 豆瓣评分/简介/海报；导入的链接也进墙（标成未转存）
   async library() {
     const root = process.env.RAGE4K_ROOT || '/quark';
-    const lib = await withOpenList(c => buildIndex({ list: c.list, dataDir: DATA, root, log: console.log }));
-    console.log(`库里 ${lib.count} 部 → ${DATA}/library.json`);
+    const lib = await withOpenList(c => buildIndex({
+      list: c.list, dataDir: DATA, root, imports: store.list(DATA), log: console.log,
+    }));
+    console.log(`库里 ${lib.count} 部（未转存 ${lib.pending || 0} 条）→ ${DATA}/library.json`);
   },
-  // 海报墙：起本机网页，点海报即播
+  // 海报墙：起本机网页，点海报即播 / 未转存的点一下就转存
   async wall() {
     const ol = await startOpenList();
     const c = client(ol);
     const root = process.env.RAGE4K_ROOT || '/quark';
     const port = Number(process.env.RAGE4K_PORT || 8124);
-    const rebuild = () => buildIndex({ list: c.list, dataDir: DATA, root, log: console.log });
-    const srv = createWall({ dataDir: DATA, play: p => playPath(c, p), rebuild });
+    const rebuild = () => buildIndex({ list: c.list, dataDir: DATA, root, imports: store.list(DATA), log: console.log });
+    // 转存：cookie 现取现用，只经 API 交给夸克，不落盘
+    const transfer = async (url, pwd, id) => {
+      const cookie = await vault.get(KEYS.quark);
+      const r = await createQuark({ cookie }).transfer(url, pwd || '');
+      if (id) store.markSaved(DATA, id);
+      return r;
+    };
+    const srv = createWall({ dataDir: DATA, play: p => playPath(c, p), transfer, rebuild });
     srv.listen(port, '127.0.0.1', () => console.log(`海报墙：http://127.0.0.1:${port}/  （Ctrl+C 退出）`));
     srv.on('close', () => ol.stop());
     // 前台常驻，退出时收掉 sidecar
@@ -104,7 +114,7 @@ const commands = {
     for (const k of Object.values(KEYS)) await vault.del(k);
     store.purge(DATA);
     fs.rmSync(path.join(DATA, 'openlist'), { recursive: true, force: true });
-    for (const f of ['library.json', 'meta_cache.json']) fs.rmSync(path.join(DATA, f), { force: true });
+    for (const f of ['library.json', 'meta_cache.json', 'marks.json']) fs.rmSync(path.join(DATA, f), { force: true });
     fs.rmSync(path.join(DATA, 'posters'), { recursive: true, force: true });
     console.log('凭据与本地数据已清除。');
   },

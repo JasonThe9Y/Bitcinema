@@ -34,3 +34,13 @@ export function remove(dir, id) {
 export function purge(dir) {
   fs.rmSync(file(dir), { force: true });
 }
+
+// 转存成功后打时间戳：墙上一眼能看出这条已经不是「未转存」
+export function markSaved(dir, id) {
+  const rows = read(dir);
+  const hit = rows.find(r => r.id === id);
+  if (!hit) return false;
+  hit.savedAt = Date.now();
+  write(dir, rows);
+  return true;
+}

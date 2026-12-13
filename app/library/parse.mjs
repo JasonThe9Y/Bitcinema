@@ -41,7 +41,9 @@ export const sameTitle = (a = '', b = '') => {
   if (x === y2) return true;
   const [long, short] = x.length > y2.length ? [x, y2] : [y2, x];
   if (!long.includes(short)) return false;
-  // 「教父」vs「教父3」：只多出一个纯数字尾巴的是续集，不能算同一部
+  // 「教父」vs「教父3」：只多一个 1–2 位数字尾巴的是续集，不能算同一部；
+  // 但尾巴是 4 位年份（"盗梦空间" vs "盗梦空间 2010"）就是同一部。
   const tail = long.startsWith(short) ? long.slice(short.length) : '';
-  return !/^\d+$/.test(tail);
+  if (/^\d+$/.test(tail)) return /^(19|20)\d{2}$/.test(tail);
+  return true;
 };
