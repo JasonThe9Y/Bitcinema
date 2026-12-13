@@ -1,0 +1,11 @@
+{
+  "name": "rage-4k",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "本地网盘聚合播放器：数据全在本机，cookie 走系统凭据管理器",
+  "scripts": {
+    "test": "node --test",
+    "fetch:openlist": "node scripts/fetch-openlist.mjs"
+  }
+}

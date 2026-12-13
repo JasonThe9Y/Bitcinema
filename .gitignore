@@ -1,0 +1,8 @@
+node_modules/
+dist/
+vendor/
+*.log
+.DS_Store
+# 用户数据：绝不入库
+*.db
+data/
