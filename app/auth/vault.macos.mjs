@@ -10,7 +10,9 @@ const args = key => ['-s', SERVICE, '-a', `${account}:${key}`];
 
 export default {
   async get(key) {
-    const { stdout } = await run('security', ['find-generic-password', ...args(key), '-w']);
+    const { stdout } = await run('security', ['find-generic-password', ...args(key), '-w']).catch(() => {
+      throw new Error('还没有保存登录凭证，先运行：node bin/rage4k.mjs login');
+    });
     return stdout.trim();
   },
   async set(key, value) {
