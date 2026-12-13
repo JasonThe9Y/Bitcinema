@@ -1,5 +1,5 @@
-// IINA（macOS 可选）：只有命令行入口，URL 必然进 argv。
-// shortcut: 直链 token 会出现在 ps 里 → 仅当用户明确选择 IINA 时使用，默认走 mpv
+// IINA（macOS 默认）：仓库不改它的任何设置，用户自己在 IINA 里调。
+// shortcut: 直链 token 会出现在 argv 里（ps 可见）→ 只想避免这点时用 mpv
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import { promisify } from 'node:util';

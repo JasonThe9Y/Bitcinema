@@ -1,4 +1,5 @@
 // mpv：URL 只经 IPC 传，绝不进 argv（argv 会被 ps / 任务管理器看到）。
+// 不带任何 --config-dir / 画质参数：用户自己装的 mpv 怎么配就怎么放。
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import os from 'node:os';
@@ -8,6 +9,9 @@ import { randomBytes } from 'node:crypto';
 export const name = 'mpv';
 const isWin = process.platform === 'win32';
 const bin = () => process.env.RAGE4K_MPV || (isWin ? 'mpv.exe' : 'mpv');
+
+export const buildArgs = (ipc, extraArgs = []) =>
+  [`--input-ipc-server=${ipc}`, '--idle=yes', '--force-window=yes', ...extraArgs];
 
 const endpoint = () => {
   const tag = randomBytes(4).toString('hex');
@@ -34,7 +38,7 @@ export async function available() {
 
 export async function play(url, extraArgs = []) {
   const ipc = endpoint();
-  const child = spawn(bin(), [`--input-ipc-server=${ipc}`, '--idle=yes', '--force-window=yes', ...extraArgs],
+  const child = spawn(bin(), buildArgs(ipc, extraArgs),
     { stdio: 'ignore', detached: true });
   await new Promise((res, rej) => { child.once('error', rej); child.once('spawn', res); });
   child.unref();
